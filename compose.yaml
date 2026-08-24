@@ -1,0 +1,22 @@
+# Spring Boot Docker Compose 지원이 bootRun 시 이 파일을 자동으로 띄우고 내린다.
+# 이때 DB 접속 정보는 application.yml이 아니라 이 파일에서 주입된다.
+# 끄려면: SPRING_DOCKER_COMPOSE_ENABLED=false ./gradlew bootRun
+services:
+  postgres:
+    image: 'postgres:17-alpine'
+    environment:
+      - 'POSTGRES_DB=app'
+      - 'POSTGRES_USER=app'
+      - 'POSTGRES_PASSWORD=app'
+    ports:
+      - '5432:5432'
+    volumes:
+      - 'pgdata:/var/lib/postgresql/data'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U app -d app']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

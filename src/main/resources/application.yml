@@ -1,0 +1,69 @@
+spring:
+  application:
+    name: starter-kit
+
+  # Docker Compose 지원이 켜져 있으면 아래 값 대신 compose.yaml의 접속 정보가 쓰인다.
+  # 운영/CI에서는 환경변수로 주입한다.
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/app}
+    username: ${DB_USERNAME:app}
+    password: ${DB_PASSWORD:app}
+
+  jpa:
+    # 뷰 렌더링 구간까지 영속성 컨텍스트를 열어두지 않는다 (커넥션 점유 시간 최소화).
+    open-in-view: false
+    hibernate:
+      # 스키마 변경은 Flyway로만. 엔티티와 실제 스키마가 어긋나면 부팅 시 실패시킨다.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
+
+  flyway:
+    enabled: true
+    # 이미 데이터가 있는 DB에 뒤늦게 도입할 때를 대비.
+    baseline-on-migrate: true
+
+  # Java 21 가상 스레드. I/O 대기가 많은 웹 요청 처리에 유리하다.
+  # ThreadLocal 기반 캐싱/synchronized 블록이 많은 라이브러리를 쓴다면 끄고 검증할 것.
+  threads:
+    virtual:
+      enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # 필요한 것만 연다. 전체 노출(*) 금지.
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
+
+logging:
+  level:
+    root: info
+
+---
+# 로컬 개발용: SQL 로그를 켠다. bootRun은 기본으로 이 프로파일을 쓴다.
+spring:
+  config:
+    activate:
+      on-profile: local
+  jpa:
+    properties:
+      hibernate:
+        format_sql: true
+
+management:
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    org.hibernate.SQL: debug
+    org.hibernate.orm.jdbc.bind: trace
